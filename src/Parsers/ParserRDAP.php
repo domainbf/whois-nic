@@ -57,7 +57,8 @@ class ParserRDAP extends Parser
     }
 
     foreach ($this->json["entities"] as $entity) {
-      $roles = $entity["roles"];
+      // 部分注册局的实体缺少 roles 字段：用 ?? 兜底避免 PHP 8 未定义键告警
+      $roles = $entity["roles"] ?? null;
 
       if (
         (is_string($roles) && $roles === "registrar") ||
@@ -173,9 +174,17 @@ class ParserRDAP extends Parser
       return;
     }
 
-    $this->nameServers = array_unique(array_map(
-      fn($item) => idn_to_utf8(strtolower(explode(" ", $item["ldhName"])[0])),
-      $this->json["nameservers"]
-    ));
+    // 部分注册局的 nameserver 条目缺少 ldhName（或用 unicodeName）：
+    // 逐条兜底并过滤空值，避免 explode(null) / 未定义键告警。
+    $servers = [];
+    foreach ($this->json["nameservers"] as $item) {
+      $name = $item["ldhName"] ?? ($item["unicodeName"] ?? "");
+      if (!is_string($name) || $name === "") {
+        continue;
+      }
+      $servers[] = idn_to_utf8(strtolower(explode(" ", $name)[0]));
+    }
+
+    $this->nameServers = array_values(array_unique($servers));
   }
 }

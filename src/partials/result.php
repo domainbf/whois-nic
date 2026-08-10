@@ -72,6 +72,9 @@
       return ($v !== '' && strpos($v, '@') !== false && !preg_match('/\s/', $v)) ? $v : '';
     };
     $cleanPhone = function ($v) {
+      // RDAP jCard 的 tel/fax 值常为 URI（如 "tel:+86.2862778877"），
+      // 去掉协议前缀，避免把 "tel:" 直接显示给用户。
+      $v = trim(preg_replace('/^(?:tel|fax):/i', '', trim((string) $v)));
       return ($v !== '' && preg_match('/\d/', $v) && strpos($v, '@') === false) ? $v : '';
     };
     $registryDomainId = $grab('Registry Domain ID');
@@ -173,6 +176,23 @@
               $tel = $vcardGet($aEls, 'tel');
               if ($tel && isset($tel[3])) $abusePhone = $cleanPhone(trim((string) $tel[3]));
             }
+          }
+        }
+      }
+
+      // 注册人联系兜底：RDAP-first 注册局（如 .rw）常把注册人 email/phone
+      // 放在 registrant 实体的 vcard 里，而原始 WHOIS 文本可能没有对应字段。
+      if ($registrantEmail === '' || $registrantPhone === '') {
+        $registrantEntity = $findEntity($rdapJson['entities'], 'registrant');
+        if ($registrantEntity) {
+          $rEls = $vcardEls($registrantEntity);
+          if ($registrantEmail === '') {
+            $em = $vcardGet($rEls, 'email');
+            if ($em && isset($em[3])) $registrantEmail = $cleanEmail(trim((string) $em[3]));
+          }
+          if ($registrantPhone === '') {
+            $tel = $vcardGet($rEls, 'tel');
+            if ($tel && isset($tel[3])) $registrantPhone = $cleanPhone(trim((string) $tel[3]));
           }
         }
       }

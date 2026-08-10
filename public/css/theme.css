@@ -1178,15 +1178,17 @@ code a { color: hsl(var(--info)) !important; }
 @keyframes nw-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
 
 /* ---------- 12 列网格 ---------- */
+/* 轨道统一用 minmax(0, …)：1fr 实为 minmax(auto,1fr)，其 auto 最小值会被
+   不可断长串（超长 NS、RDAP 原始数据）撑破容器，导致移动端内容溢出屏幕。 */
 .nw-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
 
 @media (min-width: 1024px) {
-  .nw-grid { grid-template-columns: 2fr 1fr; }
+  .nw-grid { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 }
 
 .nw-col-main { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
@@ -1360,7 +1362,7 @@ code a { color: hsl(var(--info)) !important; }
 /* 日期网格 */
 .nw-dates {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
   margin-top: 16px;
   padding-top: 24px;
@@ -1368,7 +1370,7 @@ code a { color: hsl(var(--info)) !important; }
 }
 
 @media (min-width: 640px) {
-  .nw-dates { grid-template-columns: repeat(3, 1fr); }
+  .nw-dates { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 .nw-date-label {
@@ -1429,7 +1431,7 @@ code a { color: hsl(var(--info)) !important; }
 /* 注册人联系（���卡内） */
 .nw-contact-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
   margin-top: 28px;
 }
@@ -1496,12 +1498,12 @@ a.nw-kv-val.nw-link:hover { text-decoration: underline; }
 /* ---------- 状态 / NS 双卡 ---------- */
 .nw-subgrid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 }
 
 @media (min-width: 640px) {
-  .nw-subgrid { grid-template-columns: repeat(2, 1fr); }
+  .nw-subgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .nw-list-card { padding: 20px; }
@@ -1538,8 +1540,9 @@ a.nw-status-name:hover { text-decoration: underline; }
 
 .nw-ns-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
+  min-width: 0;
   padding: 8px 10px;
   border-radius: 8px;
   border: 1px solid hsl(var(--border) / 0.6);
@@ -1553,17 +1556,18 @@ a.nw-status-name:hover { text-decoration: underline; }
   font-weight: 600;
   color: hsl(var(--foreground) / 0.75);
   letter-spacing: 0.02em;
+  padding-top: 1px;
 }
 
+/* NS 值完整换行显示（含 verification-… 这类超长串），既保信息完整又不溢出屏幕 */
 .nw-ns-name {
   flex: 1;
   min-width: 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
   color: hsl(var(--muted-foreground));
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 .nw-ns-brand {
